@@ -1,0 +1,28 @@
+{
+  "version": "3b-development-v1",
+  "grid": {"points": 4096, "dwell_s": 0.00025, "hz_per_ppm": 123.20165874, "reference_ppm": 3.0, "te_ms": 68},
+  "na": [32, 64, 128, 320],
+  "repetitions": 20,
+  "development_seed_start": 86000,
+  "native_smoke_seed_start": 85000,
+  "calibration_seed_start": 83000,
+  "calibration_validation_seed_start": 84000,
+  "b0_subset_indices": [0, 1],
+  "b0_subset_na": [32, 320],
+  "lcmodel_subset_indices": [0],
+  "lcmodel_subset_na": [32, 320],
+  "lcmodel_subset_methods": ["B1", "B2", "B3"],
+  "scale_tolerance": 0.10,
+  "coefficient_ranges": {"Cr":[3,5],"PCr":[1.5,2.8],"NAA":[6.6,9.7],"NAAG":[0.7,1.6],"Glu":[4.8,7.7],"Gln":[0.7,1.9],"GABA":[1.05,1.9],"MM30":[0.26,0.68]},
+  "coefficient_ranges_provenance": "exploratory",
+  "scenarios": [
+    {"name":"clean_matched","level":1,"sigma":0.00048,"linewidth":[0,0],"provenance":"exploratory"},
+    {"name":"elevated_white","level":2,"sigma":0.00135,"linewidth":[2,5],"provenance":"development-data-informed"},
+    {"name":"correlated","level":2,"sigma":0.0009,"rho_time":0.62,"rho_shot":0.32,"linewidth":[2,5],"provenance":"exploratory"},
+    {"name":"drift","level":2,"sigma":0.00075,"smooth_hz":5,"ramp_hz":4,"jump_hz":-4,"phase_sd":0.13,"phase_jump":0.65,"gain_sd":0.07,"linewidth":[2,5],"provenance":"literature-supported"},
+    {"name":"sparse","level":2,"sigma":0.00075,"outliers":12,"outlier_rms":0.007,"gain_sd":0.12,"linewidth":[2,5],"provenance":"exploratory"},
+    {"name":"periodic_lipid","level":2,"sigma":0.0008,"period_shots":16,"period_amplitude":0.002,"period_drift":0.6,"period_offset":3,"edit_factors":[1,0.3],"linewidth":[2,5],"provenance":"exploratory"},
+    {"name":"mm_mismatch","level":3,"sigma":0.0008,"mm_shape":"multiband","mm_scale":1.4,"linewidth":[4,8],"baseline":0.0005,"provenance":"literature-supported"},
+    {"name":"combined_adverse","level":3,"sigma":0.0011,"rho_time":0.55,"rho_shot":0.25,"smooth_hz":7,"ramp_hz":6,"jump_hz":-6,"phase_sd":0.23,"phase_jump":0.9,"gain_sd":0.16,"outliers":18,"outlier_rms":0.008,"period_shots":32,"period_amplitude":0.003,"period_drift":0.8,"period_offset":5,"edit_factors":[1,0.55],"water":0.002,"lipid":0.001,"editing_sd":0.15,"mm_shape":"asymmetric","mm_scale":1.35,"linewidth":[5,9],"baseline":0.0009,"provenance":"exploratory"}
+  ]
+}

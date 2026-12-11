@@ -1,0 +1,13 @@
+{
+  "osprey_commit": "f8ab1e33d9daca3043c66d243a6f670f2478dd9a",
+  "source_basis_sha256": "db832ccc2e088b5f130017accaa8fbf7d97a507d6ec9a3da8d26f7a4d32a6c80",
+  "lcmodel_version": "6.3-1R",
+  "basis": {
+    "A": "6e32f7e6c6a2af5286bafff07ee722927936b956ce6cf525b29a032c8c83b3a7",
+    "diff1": "a64b0af8582afed5d5db7380e1b5c251e1654531c91d6ac1c03329949f8a5792"
+  },
+  "control": {
+    "A": "759d81b89493b47544766beff064aecdadbe7a58f05f8351bf076e0fa567a873",
+    "diff1": "91d34efa74584f2c94d687dcaae3323c5967e3bbbe1a1d30291c7fd33d368176"
+  }
+}

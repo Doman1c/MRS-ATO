@@ -1,0 +1,24 @@
+{
+  "version": "phase4b-independent-statistics-v1",
+  "scope": "authorized frozen independent simulation only",
+  "candidate": "A3",
+  "primary_comparisons": [["A3", "B3-new"], ["A3", "A1"], ["A4", "A3"], ["PCARA", "A4"]],
+  "primary": "paired-success NRMSE of fitted complex waveform projection versus clean target, per scenario and NA; difference equals method minus comparator",
+  "bootstrap": {
+    "generator": "NumPy default_rng PCG64 with SeedSequence([seed, zero_based_scenario_index])",
+    "seed": 418724,
+    "replicates": 10000,
+    "confidence": 0.95,
+    "quantile_method": "linear",
+    "unit": "Independent acquisition realization. Draw 100 realizations with replacement within each scenario. Use the same multiplicity vector for every method and NA within a replicate. Recompute each contrast using that replicate's paired successes.",
+    "interpretation": "Unadjusted descriptive percentile intervals for 32 cells per contrast, no population or simultaneous inference and no p values. Omits draws with no usable paired successes or zero truth scale and reports their count."
+  },
+  "rules": {
+    "clean_margin": "max(0.005, 0.05 times B3-new paired-success NRMSE) plus no excess A3 failures in the cell",
+    "material_improvement": "paired NRMSE decrease of at least 0.001 with no excess method failures in the cell; also report symmetric comparator wins",
+    "repeatable_na_count": 3,
+    "fallback": "Valid equal-weight fallback is included; count as fallback independently of technical and fitting failures. No failed-window imputation.",
+    "error": "estimate minus truth; relative error divides by absolute nonzero truth. Empirical variance uses signed residuals with ddof=1, with population variance also reported.",
+    "candidate_selection": "Fixed A3. No selection, tuning, replay with adjusted algorithms or changes to truth, gauge or fit after observing evaluation results."
+  }
+}

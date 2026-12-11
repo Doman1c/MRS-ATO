@@ -1,69 +1,77 @@
 # MRS-ATO
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+[English](README.md)
 
-**磁共振波谱采集时间优化（Magnetic Resonance Spectroscopy Acquisition-Time Optimization）**
+**磁共振波谱采集时间优化**
 
-一项 MRS 扫描究竟需要多少数据，才能得到相对可靠的代谢物估计？
+MRS-ATO 起源于一门 MRS 课程。我想知道，减少采集次数会怎样影响 GABA 编辑波谱的拟合。后来它发展为一个自主信号处理项目，包含有真值的仿真和 Siemens TWIX 回顾性窗口适配器。
 
-这是我从研究生 MRS 课程延伸出来的个人科研与工程项目。我希望从 GABA 编辑 MEGA-PRESS 数据入手，理解采集时间、波谱质量和代谢物定量之间的关系。
+## 我想弄清的问题
 
-项目并不是为了替代 Osprey 或 LCModel，而是想了解数据量减少时它们的表现，并探索不同的信号平均策略能否在复杂条件下带来帮助。
-
-## 我在做什么
-
-- 在合并线圈与波谱配准之前读取和截取 Siemens TWIX 原始数据。
-- 用 Osprey 独立处理每个采集窗口，再通过 LCModel 拟合波谱。
-- 比较信噪比、峰宽、模型报告的拟合不确定性，以及与全量采集结果的一致性。
-- 研究为什么相近的 SNR 仍可能得到不同的代谢物估计。
-- 建立可复现的测试框架，为后续鲁棒加权算法提供对照。
+- 采集窗口缩短后，SNR 和拟合一致性怎样变化？
+- 在共同频相参考下，鲁棒配对加权何时比等权和 MSE-inspired 强基线更有用？
+- 仿真中观察到的变化，是否也出现在探索性真实数据比较中？
 
 ## 处理流程
 
 ```text
-MRS 原始数据
-  -> 保持编辑状态平衡的回顾性子采样
-  -> Osprey 预处理与波谱配准
-  -> LCModel 波谱拟合
-  -> Python 分析与验证
+解析仿真或本地已合并线圈的 Siemens FID
+  → 选择采集窗口，保留 ON/OFF 配对
+  → 共同频相配准
+  → 等权或共享配对加权
+  → OFF、ON 和 DIFF 谱
+  → 仿真波形投影误差或真实数据的扫描内拟合一致性
 ```
 
-MATLAB 负责波谱处理，Python 负责统计分析与图表。完整采集的拟合结果只是比较参考，并非已知真值。
+B3-new 在共同配准后做等权平均。A1 使用共享配对 MSE-inspired 权重。A3 使用共享配对 Huber-inspired 权重，保持原冻结候选。周期约束 A4 和 ESS guard PCARA 以历史消融的形式保留在源码中。本地真实数据比较保留原生 Osprey 流程作为端到端参照。
 
-## 当前进度
+## 主要结果
 
-| 阶段 | 状态 |
-| --- | --- |
-| 环境、TWIX 读取与原生 Osprey 基线 | 本地已完成 |
-| 单受试者采集长度试验 | 本地已完成，探索性 |
-| 跨受试者验证 | 下一步 |
-| 已知真值的仿真 | 计划中 |
-| 鲁棒平均与算法对照 | 计划中 |
-| 交互式可视化 | 后续可选 |
+我使用了 **160 个开发 realization** 和 **800 个独立仿真 realization**。独立基准对每个 realization 的四档采集窗口运行五种方法，共 **16,000 条方法–窗口评价**。
 
-初步实验提示，更高的 SNR 并不保证 GABA+ 定量一致。在修改信号处理算法之前，我会先用其他受试者检验这一现象是否具有一致性。
+- 独立仿真的稀疏污染场景中，A3 在四档 NA 将投影 NRMSE 降低了 **9.1–18.6%**，参照为等权平均。
+- A3 没有稳定优于 A1。周期约束和 ESS guard 没有显示稳定的增量收益。
+- 真实数据适配器在五份 Siemens 采集的 35 个回顾窗中跑通。NA=256 时，五份采集中有四份的 A1 相对自身全量 GABA+MM30 拟合的绝对偏差小于 A3 相对自身全量拟合的偏差。此评价没有证实自研方法优于原生 Osprey。
+- 现有证据不支持临床准确性改善或统一缩短扫描时间。
 
-目前尚未直接验证物理 RF 相位循环边界，回顾性子采样采用条件性协议，不能视为经过验证的前瞻性扫描方案。
+## 运行解析示例
 
-## 项目文档
+使用 Python 3.12，从源码根目录安装固定的直接依赖。[Windows x64 wheel 锁定文件](requirements-win-py312.txt)记录了发布验证使用的完整依赖集。
 
-- [技术说明与验证计划（中文）](docs/TECHNICAL_NOTES.zh-CN.md)
-- [Technical notes and validation plan (English)](docs/TECHNICAL_NOTES.md)
+```text
+python -m venv .venv
+# 按当前 shell 的方式激活 .venv。
+python -m pip install -r simulation/requirements.txt
+python -B -m phase4a.development --smoke --dev configs/phase3b_development.json --settings configs/phase4a_development.json --out work/analytical_smoke
+python -B -m examples.plot_analytical_smoke --config configs/phase3b_development.json --smoke work/analytical_smoke --out work/demo_figures
+```
 
-仓库目前先公开项目文档。处理代码正在本地审核，尚未发布可直接运行的版本。
+每次运行使用新的输出目录。公开示例使用 **4 个解析 realization 和 40 条方法–窗口记录**，展示解析谱、受污染 transient 及其配对权重，以及 smoke 误差。上述主要发现来自另一批独立基准实验。
 
-## 数据与依赖
+![干净解析 ON、OFF 与差分谱](examples/figures/01_analytical_spectra.png)
 
-本地试验使用 Big GABA 科研数据、MATLAB R2025b、Osprey 2.9.6（固定开发提交）、Linux/WSL 下的 LCModel 6.3-1R，以及 Python 分析工具。这些第三方软件和数据各有独立的使用条款。
+[受污染 transient 与配对权重](examples/figures/02_analytical_pair_weights.png) · [解析 smoke 基准](examples/figures/03_analytical_smoke.png)
 
-不上传原始人脑数据、派生 TWIX、真实受试者级实验输出和第三方二进制文件。在确认数据再分发权限之前，公开示例将使用合成数据。
+## 源码结构
 
-## 参考资料
+| 路径 | 内容 |
+|---|---|
+| `simulation/` | 解析 fixture、信号仿真、波形拟合与指标 |
+| `phase4a/` | 共同参考配准与共享配对加权 |
+| `phase4b/` | 独立实验入口与配对统计汇总 |
+| `phase4c/`、`matlab_engine/` | 本地 Siemens 适配、资格核对及拟合接口 |
+| `configs/`、`examples/`、`docs/` | 配置、解析图与技术说明 |
 
-- [Big GABA (Mikkelsen et al., 2017)](https://doi.org/10.1016/j.neuroimage.2017.07.021)
-- [Osprey](https://github.com/schorschinho/osprey)
-- [鲁棒波谱配准](https://doi.org/10.1002/nbm.4368)
-- [GABA 编辑 MRS 时间子采样（2025）](https://doi.org/10.1002/nbm.70097)
-- [基于深度学习的质量加权（2026）](https://doi.org/10.1002/mrm.70398)
+## 验证与使用范围
 
-仅供科研和学习，不用于临床决策。
+发布验证在全新的 Python 3.12 环境中通过了 **43 项自动测试**和 **40 条解析 smoke**。实际命令、依赖版本与 wheel 哈希另有记录。[复现说明](docs/REPRODUCIBILITY.md) · [技术说明](docs/TECHNICAL_NOTES.zh-CN.md)
+
+完整 Siemens basis 基准和人体数据分析需要另行取得本地材料。真实数据流程依赖已授权的采集和匹配水参考、MATLAB、固定的 Osprey/FID-A，以及单独取得的 LCModel 程序、basis 和 CONTROL。临床准确性和扫描时间建议仍超出这项回顾性研究的证据范围。[依赖与来源说明](docs/DEPENDENCIES.md)
+
+## 许可证
+
+项目源码和随附文档采用 [MIT 许可证](LICENSE)，版权归 Gaoyi Tong（2026 年）。外部工具和材料适用各自的条款。
+
+## 参考与致谢
+
+感谢课程教师和公开方法及工具的研究者。本项目参考了 [Big GABA](https://doi.org/10.1016/j.neuroimage.2017.07.021)、[Osprey](https://doi.org/10.1016/j.jneumeth.2020.108827)、[FID-A](https://doi.org/10.1002/mrm.26091)、[鲁棒谱配准](https://doi.org/10.1002/nbm.4368)及 [LCModel](https://www.lcmodel.com/lcmodel.shtml)。

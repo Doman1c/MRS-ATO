@@ -1,69 +1,77 @@
 # MRS-ATO
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md)
 
 **Magnetic Resonance Spectroscopy Acquisition-Time Optimization**
 
-How much MRS data do we really need to obtain a reliable metabolite estimate?
+MRS-ATO began as an MRS course project. I wanted to know how cutting the number of acquisitions affects a fitted GABA-edited spectrum. It grew into an independent signal-processing project, with a simulation that has known truth and an adapter for retrospective Siemens TWIX windows.
 
-MRS-ATO is a personal research and engineering project that grew out of a graduate MRS course. I am using it to explore the trade-off between acquisition time, spectral quality and metabolite quantification, starting with GABA-edited MEGA-PRESS data.
+## What I wanted to find out
 
-The goal is not to replace Osprey or LCModel, but to understand their behavior when less data are available and to test whether different signal averaging strategies can help under challenging conditions.
-
-## What I am working on
-
-- Reading and subsampling Siemens TWIX data before coil combination and spectral registration.
-- Reprocessing each acquisition window independently with Osprey and fitting spectra with LCModel.
-- Comparing SNR, linewidth, model-reported uncertainty and agreement with the full acquisition.
-- Studying why similar SNR can still lead to different metabolite estimates.
-- Building a reproducible test framework for future robust weighting methods.
+- How do shorter acquisition windows affect SNR and fit consistency?
+- Under a shared frequency and phase reference, when does robust pair weighting help compared with equal weighting and a strong MSE-inspired baseline?
+- Do changes that help synthetic data carry over to exploratory real-data comparisons?
 
 ## How it works
 
 ```text
-Raw MRS data
-  -> Edit-balanced retrospective subsampling
-  -> Osprey preprocessing and spectral registration
-  -> LCModel spectral fitting
-  -> Python analysis and validation
+Analytical simulation or local coil-combined Siemens FIDs
+  → select the acquisition window and preserve ON/OFF pairs
+  → shared frequency and phase registration
+  → equal or shared-pair weighting
+  → OFF, ON and DIFF spectra
+  → waveform projection error in simulation or within-scan fit consistency in real data
 ```
 
-MATLAB handles the spectroscopy workflow; Python handles the analysis and figures. A full-acquisition fit is a comparison reference, not known ground truth.
+B3-new averages equally after common-reference registration. A1 uses shared-pair MSE-inspired weights. A3 uses shared-pair Huber-inspired weights and remains the frozen candidate. The periodic constraint (A4) and the ESS guard (PCARA) stay in the code as historical ablations. The original Osprey workflow remains an end-to-end reference for the local real-data comparison.
 
-## Current status
+## What I found
 
-| Stage | Status |
-| --- | --- |
-| Environment, TWIX loading and native Osprey baseline | Completed locally |
-| Single-subject acquisition-length pilot | Completed locally, exploratory |
-| Cross-subject validation | Next |
-| Simulations with known ground truth | Planned |
-| Robust averaging and algorithm comparisons | Planned |
-| Interactive visualization | Optional, later |
+I used **160 development realizations** and **800 independent simulation realizations**. The independent benchmark evaluated five methods on four acquisition windows per realization, for **16,000 method–window combinations**.
 
-The pilot suggests that higher SNR alone does not guarantee consistent GABA+ estimates. The next step is to check whether this observation holds in other subjects, before changing the signal processing algorithm.
+- In independent simulations with sparse corruption, A3 reduced projection NRMSE by **9.1–18.6%** relative to equal averaging across the four NA levels.
+- A3 did not consistently outperform A1. The periodic constraint and ESS guard did not show a consistent incremental benefit.
+- The real-data adapter worked in an exploratory analysis of five Siemens acquisitions and 35 retrospective windows. At NA 256, A1 had a smaller absolute GABA+MM30 deviation from its own full-window fit than A3 did from its own in four of five acquisitions. This evaluation did not establish superiority over native Osprey.
+- The experiments provide no evidence of improved clinical accuracy or a uniform reduction in scan time.
 
-Physical RF phase-cycle boundaries have not been directly verified. The current retrospective subsampling protocol is conditional, not a validated prospective scanning protocol.
+## Try the analytical demo
 
-## Documentation
+Use Python 3.12. Install the pinned direct dependencies from the source root. The [Windows x64 wheel lock](requirements-win-py312.txt) records the exact dependency set used for release verification.
 
-- [Technical notes and validation plan (English)](docs/TECHNICAL_NOTES.md)
-- [技术说明与验证计划（中文）](docs/TECHNICAL_NOTES.zh-CN.md)
+```text
+python -m venv .venv
+# Activate .venv using your shell's usual command.
+python -m pip install -r simulation/requirements.txt
+python -B -m phase4a.development --smoke --dev configs/phase3b_development.json --settings configs/phase4a_development.json --out work/analytical_smoke
+python -B -m examples.plot_analytical_smoke --config configs/phase3b_development.json --smoke work/analytical_smoke --out work/demo_figures
+```
 
-This repository currently starts with documentation. The processing scripts are being reviewed locally before publication; there is no runnable release here yet.
+Use a new output directory for each run. The public demo uses **four analytical realizations and 40 method–window records**. The figures show an analytical spectrum, a corrupted transient and its pair weights, and the smoke-run errors. The headline findings above come from the separate independent benchmark.
 
-## Data and dependencies
+![Clean analytical ON, OFF and difference spectra](examples/figures/01_analytical_spectra.png)
 
-The local pilot uses Big GABA research data, MATLAB R2025b, Osprey 2.9.6 (pinned development commit) and LCModel 6.3-1R under Linux/WSL, with Python for analysis. These are separate third-party tools with their own terms of use.
+[Corrupted transient and pair weights](examples/figures/02_analytical_pair_weights.png) · [Analytical smoke benchmark](examples/figures/03_analytical_smoke.png)
 
-Raw human MRS data, derived TWIX files, real subject-level outputs and third-party binaries are not included. Public examples will use synthetic data unless redistribution permission is confirmed.
+## Source layout
 
-## References
+| Path | Contents |
+|---|---|
+| `simulation/` | Analytical fixtures, signal simulation, waveform fitting and metrics |
+| `phase4a/` | Common-reference registration and shared-pair weighting |
+| `phase4b/` | Independent runner and paired statistical summaries |
+| `phase4c/`, `matlab_engine/` | Local Siemens adapter, qualification and fit bridge |
+| `configs/`, `examples/`, `docs/` | Settings, analytical figures and technical notes |
 
-- [Big GABA (Mikkelsen et al., 2017)](https://doi.org/10.1016/j.neuroimage.2017.07.021)
-- [Osprey](https://github.com/schorschinho/osprey)
-- [Robust spectral registration](https://doi.org/10.1002/nbm.4368)
-- [Temporal subsampling of GABA-edited MRS (2025)](https://doi.org/10.1002/nbm.70097)
-- [Quality-aware deep learning weighting (2026)](https://doi.org/10.1002/mrm.70398)
+## Checks and limits
 
-Research and learning only; not a clinical decision tool.
+The release checks passed **43 automated tests** and the **40-record analytical smoke** in a clean Python 3.12 environment. The commands, actual versions and wheel hashes are recorded separately. [Reproducibility](docs/REPRODUCIBILITY.md) · [Technical notes](docs/TECHNICAL_NOTES.md)
+
+The full Siemens-basis benchmark and human-data analysis require separately obtained local materials. The real-data workflow needs approved acquisitions and matched water, MATLAB, the pinned Osprey/FID-A checkout, and a separately obtained LCModel executable, basis and CONTROL files. Clinical accuracy and scan-time recommendations remain outside the evidence from this retrospective study. [Dependency and source notices](docs/DEPENDENCIES.md)
+
+## License
+
+The project source and accompanying documentation are released under the [MIT License](LICENSE), copyright © 2026 Gaoyi Tong. External tools and materials retain their own terms.
+
+## References and acknowledgements
+
+Thanks to the course instructors and researchers who make their methods and tools available. The project draws on [Big GABA](https://doi.org/10.1016/j.neuroimage.2017.07.021), [Osprey](https://doi.org/10.1016/j.jneumeth.2020.108827), [FID-A](https://doi.org/10.1002/mrm.26091), [robust spectral registration](https://doi.org/10.1002/nbm.4368) and [LCModel](https://www.lcmodel.com/lcmodel.shtml).

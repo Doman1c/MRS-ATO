@@ -1,0 +1,16 @@
+{
+  "grid": {"points": 4096, "dwell_s": 0.00025, "hz_per_ppm": 123.20165874, "reference_ppm": 3.0, "te_ms": 68},
+  "transients": 128,
+  "coefficients": {"Cr": 4.0, "PCr": 2.0, "NAA": 8.0, "NAAG": 1.0, "Glu": 6.0, "Gln": 1.0, "GABA": 1.5, "MM30": 0.42},
+  "development_seed": 81000,
+  "scaling_seeds": [81100, 81101, 81102, 81103, 81104, 81105, 81106, 81107, 81108, 81109, 81110, 81111, 81112, 81113, 81114, 81115, 81116, 81117, 81118, 81119],
+  "calibration_seeds": [81200, 81201],
+  "calibration_validation_seed": 81398,
+  "independent_test_seeds": [81400, 81401, 81402, 81403, 81404],
+  "calibration_absolute_relative_tolerance": 0.10,
+  "noise_sigma": 0.00045,
+  "calibration_sigma": 0.000015,
+  "scaling_na": [8, 16, 32, 64, 128],
+  "lcmodel_na": [32, 128],
+  "candidate_period_shots": 16
+}

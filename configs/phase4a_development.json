@@ -1,0 +1,48 @@
+{
+  "version": "phase4a-development-v1",
+  "parent_development_sha256": "25f981dee9cb6cb7e84f5b935e4dfba099d7727e6c34972281c462882865621d",
+  "parent_independent_lock_sha256": "8a4821504b21b4c766da72f6726c1108a076a0cde91d8ffa9bd2a12913094f14",
+  "development_only": true,
+  "registration": {
+    "band_ppm": [3.88, 4.15],
+    "relative_search_hz": 6.0,
+    "relative_hz_deadband": 0.04,
+    "relative_phase_deadband_rad": 0.015,
+    "minimum_coherence": 0.90,
+    "within_iterations": 2,
+    "within_points": 384,
+    "within_fft": 4096,
+    "within_search_hz": 28.0
+  },
+  "gate": {
+    "noiseless_relative_diff_l2_max": 0.01,
+    "noiseless_fitted_projection_relative_error_max": 0.02,
+    "known_within_hz_rmse_max": 0.08,
+    "known_within_phase_rad_rmse_max": 0.02,
+    "known_relative_hz_error_max": 0.1,
+    "known_relative_phase_rad_error_max": 0.03,
+    "known_common_gauge_diff_l2_max": 0.035,
+    "development_band_min_cosine": 0.80
+  },
+  "weighting": {
+    "residual_points": 512,
+    "huber_cutoff": 1.345,
+    "mse_relative_floor": 0.5,
+    "candidate_period_pairs": [8, 16, 32],
+    "minimum_class_count": 2,
+    "ess_minimum_pair_fraction": 0.90,
+    "mass_tolerance": 1e-12
+  },
+  "compare": {
+    "methods": ["B3-new", "A1", "A3", "A4", "PCARA"],
+    "primary": "complex fitted waveform projection RMSE divided by RMS clean target, by scenario and NA, on paired successes",
+    "clean_absolute_margin": 0.005,
+    "clean_relative_margin": 0.05,
+    "minimum_material_gain": 0.001,
+    "repeatable_na_count": 3,
+    "selection_sequence": ["A3_sparse_vs_B3-new", "A4_periodic_lipid_vs_A3", "PCARA_periodic_lipid_or_sparse_vs_A4"],
+    "failure_policy": "Retain each attempt, use a common-success denominator per contrast and disclose both failure counts. No relative error at zero truth.",
+    "invalid_policy": "Exclude entire incomplete or nonfinite pairs and retain original IDs. Reject duplicate edit states or malformed layout. Use shared equal weights on valid pairs if the reference or quality is unsupported; a completely invalid selection fails."
+  },
+  "b0_status_scope": "External reference only; no native weighting or native fitting in development rankings."
+}

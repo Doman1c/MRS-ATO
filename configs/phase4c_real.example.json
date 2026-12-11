@@ -1,0 +1,12 @@
+{
+  "status": "real-data retrospective conditional evaluation",
+  "methods": ["B3-new", "A1", "A3"],
+  "na": [32, 64, 128, 256, 320],
+  "frequency_axis": "FID-A Siemens carrier and half-bin labeling, with the actual transmitter retained",
+  "full_reference_gate": "S01 full must satisfy the frozen reference_usable flag and each aligned state must show a band magnitude peak at least five times background RMS",
+  "band_signal_to_background_minimum": 5.0,
+  "per_window_policy": "retain frozen reference fallback and any fit failure; do not select another band",
+  "scale": "water-coil-combined native FID, normalized pair weights; frozen LCModel DOWS=F; no concentration calibration",
+  "native_mapping": "on=Eco0/native column 1; off=Eco1/native column 2, corroborated by historical spectra",
+  "physical_rf_phase_cycle": "UNVERIFIED"
+}

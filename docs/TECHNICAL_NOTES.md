@@ -1,56 +1,45 @@
-# Technical notes and validation plan
+# Technical notes
 
 [English](TECHNICAL_NOTES.md) | [简体中文](TECHNICAL_NOTES.zh-CN.md) | [Home](../README.md)
 
-## The question behind the project
+## Acquisition-length study (Phases 0–2)
 
-A shorter MRS scan generally has lower SNR. What is less obvious is how much that changes a fitted metabolite estimate. In edited MRS, imperfect alignment, subtraction artifacts and overlapping macromolecule signals can also matter. I want to separate these effects rather than assume that an improvement in peak SNR automatically means better quantification.
+The course pilot started with a Siemens Big GABA MEGA-PRESS recording (TE 68 ms, TR 2 s) and an independently acquired water reference. The local workflow checked TWIX headers and ADC integrity, copied selected transients without altering the input, and ran each window in a separate Osprey preprocessing job. Full-acquisition replay checked numerical reproducibility. Separate payload and edit-balance checks verified reduced-NA slicing, with spectrum checks covering chemical-shift reference, difference direction and shifted-window stability.
 
-## What already works locally
+The main acquisition-length study used native Osprey RobSpecReg (B0) and frozen LCModel fitting. OFF provided tCr and tNAA. DIFF provided the model-defined GABA+MM30 and edited Glx. One fixed water calibration was used within each compatible acquisition. Physical RF/receiver phase cycling remains **UNVERIFIED**. A 32-transient candidate block covers complete cycles only if the joint period divides 32 and advances continuously.
 
-The first stage uses one Siemens Big GABA MEGA-PRESS recording (TE 68 ms, TR 2 s), with an independently acquired water reference. The local workflow reads the TWIX metadata, checks editing order, copies selected ADC records without changing the original input, and runs each window through a fresh Osprey preprocessing job.
-
-The original native Osprey pipeline is retained as baseline B0. The main acquisition-length experiment uses native RobSpecReg preprocessing and a fixed LCModel fitting model. The OFF spectrum provides tCr and tNAA; the DIFF spectrum provides model-defined GABA+ (GABA+MM30) and edited Glx. The LCModel native combined %SD values are retained; uncertainties for ratios are not inferred by adding component CRLBs.
-
-The local pilot completed eight acquisition lengths and equal-length shifted windows. Engineering checks include full-file replay, ADC payload integrity, edit balance, independent processing, chemical-shift referencing and difference-spectrum direction. Full replay tests reproducibility, not reduced-window correctness by itself.
-
-The physical WIP529 RF/receiver phase table is still unavailable. The candidate block of 32 acquired transients is conditional on the joint period dividing 32 and advancing continuously. This assumption is not a physical verification. The current authorization covers the original single-subject exploratory pilot only.
-
-## Phase 2: cross-subject validation
-
-The goal is to see which pilot observations recur across subjects, not to tune a method until it looks better.
-
-- Start with the Siemens S1_MP cohort and TE68 data. Audit each subject's paired metabolite/water files, sequence/header, edit order, available transient count, basis compatibility and candidate-window checks. Document exclusions before looking at outcome metrics.
-- Keep S01 as the development reference. Use two additional eligible subjects to validate the batch runner; freeze the processing and analysis rules before examining the remaining eligible subjects. Record deviations and keep any re-tuned work separate from the held-out analysis.
-- Apply the same Osprey commit, LCModel version, fitting model, basis and control definitions to compatible acquisitions. Process each prefix independently, before metabolite-dependent coil combination/registration; the fixed water calibration is shared only within a subject. Use the same eight planned NA levels when supported by actual data.
-- Compare full acquisition, prefixes and two non-overlapping half windows. For other NA values, use non-overlapping blocks when there are enough; overlapping windows are sensitivity checks, not independent scans. No strict phase-cycle claim is made without direct evidence.
-- Export a tidy local results table keyed by subject, window and run ID. Preserve failed fits, zero estimates, high uncertainty and missing metrics as distinct states. Do not silently discard inconvenient data.
-
-### Questions and metrics
+Phase 2 kept the prespecified development and held-out groups separate. Local checks distinguished availability, protocol compatibility, conditional pass and fit eligibility. Fixed-window results remained in the descriptive record when a window-sensitivity gate failed. The primary endpoint used the technically eligible group. The subject was the statistical unit, with overlapping prefixes and shifted windows used for within-scan sensitivity.
 
 | Question | Measurement |
 | --- | --- |
-| How does SNR scale? | Subject-level log-space slope, anchored square-root reference, OFF and DIFF kept separate |
-| Does GABA+ remain consistent? | Signed and absolute relative difference from each subject's full fit |
-| Are short windows reliable? | Model-reported %SD, fitting residual, linewidth, failure and QC status |
-| Is timing important? | Within-subject paired half-window differences, frequency/phase and weight diagnostics |
-| Can the result generalize? | Subject-level distributions and uncertainty; subjects, not windows, are the unit of inference |
+| How does SNR scale? | Subject-level log-space slopes for OFF and DIFF and a square-root reference |
+| How consistent is GABA+? | Signed and absolute deviations from the same subject's full fit |
+| How stable are the fits? | Native relative %SD, residual, linewidth, failure and QC states |
+| Does window position matter? | Paired half-window changes and frequency, phase and weighting diagnostics |
 
-This is a cross-subject benchmark, not yet machine-learning k-fold cross-validation. If an adaptive weighting model is trained later, development/validation/test splits must be made by subject (and by site if testing cross-site generalization). No transient-level split across the same subject for held-out performance. With a small cohort, report descriptive paired effects, transparent sample counts and uncertainty rather than overstate significance.
+LCModel's reported relative %SD is a rounded model-based uncertainty estimate. Repeat-scan variability and accuracy require separate evidence. Full acquisitions have their own fitting uncertainty. The native amplitude scale supports within-subject comparisons. Nominal metabolite acquisition time is NA × TR and excludes preparation and calibration overhead.
 
-Use same-subject normalized comparisons; raw native LCModel amplitudes are not absolute concentrations or necessarily on a common between-subject scale. Nominal metabolite time is NA times TR, not total scanner time. Native relative %SD is model-dependent and rounded; it is not empirical test-retest variation or a guarantee of accuracy.
+## Simulation and method freeze (Phases 3–4A)
 
-## Algorithm work after the benchmark
+The simulator separates known generator coefficients, fitted complex waveform projection and native LCModel outcomes. The physical-basis benchmark combined separately obtained Siemens TE68 basis waveforms with analytical MM30. The tested fixed calibration failed to generalize across stress conditions. The public demo uses analytical fixtures.
 
-I plan to compare equal averaging, hard rejection, native robust weighting and a soft/shrinkage weighting variant. To isolate the averaging effect, the experimental branches should start from identical aligned, unaveraged transients within each window. Keep native RobSpecReg as a strong end-to-end baseline and check that the extracted branch reproduces its intended averaging operation.
+The shared registration uses 3.88–4.15 ppm and preserves original ON/OFF pair IDs. B3-new averages equally, A1 uses shared-pair MSE-inspired weights and A3 uses shared-pair Huber-inspired weights. A3 is the frozen candidate. A4 and PCARA are the historical periodic-constraint and ESS-guard ablations, respectively. Native Osprey was marked `B0_SYNTHETIC_LIMITED` for the independent synthetic comparison. [Algorithm design](PCARA_ALGORITHM_DESIGN.md)
 
-Independent simulations with known GABA and macromolecule contributions will vary noise, frequency/phase offsets and contamination. Evaluation will include bias, variance, RMSE, spectral fidelity, uncertainty and failure rate. Weight parameters must be selected on development simulations and evaluated on independent test simulations. An improvement is not assumed; a null result or a failure boundary is useful.
+## Independent simulation (Phase 4B)
 
-## Reproducibility and public release
+The workflow used 160 development realizations and 800 independent realizations. Five methods evaluated at four NA levels produced 16,000 independent-benchmark method–window combinations. The primary metric was projection NRMSE against the clean complex target. Bootstrap draws resampled whole realizations within a scenario and preserved method and NA pairing. [Statistical protocol](PHASE4B_STATISTICAL_PROTOCOL.md)
 
-The local implementation pins Osprey 2.9.6 development commit `f8ab1e33d9daca3043c66d243a6f670f2478dd9a`, MATLAB R2025b and LCModel 6.3-1R. It records basis/control hashes, source file integrity, selection indices, runtime and software versions. Native and experimental results live in separate run directories.
+Across the four NA levels, A3 reduced projection NRMSE by **9.1–18.6%** against B3-new in sparse corruption. A3 showed no consistent advantage over A1. A4 and PCARA yielded no consistent incremental benefit.
 
-Before publishing code, review paths, logs, dependencies, third-party licenses and data permissions. Add setup instructions and synthetic fixtures; run tests from a clean checkout. The current public repository is documentation-only, so these are descriptions of local work and planned release criteria, not commands guaranteed to run here.
+## Retrospective real-data evaluation (Phase 4C)
+
+The local adapter exported coil-combined Siemens TWIX FIDs before transient registration, preserving original pair IDs and matched water. B3-new, A1 and A3 shared registration, postprocessing, and subject-specific LCModel basis, CONTROL and fixedGauss settings. Native Osprey served as the full-pipeline reference.
+
+The adapter supported five acquisitions and 35 retrospective windows. At NA 256, A1 was closer to its own full-window GABA+MM30 fit than A3 was to its own in four of five acquisitions. The evaluation could establish workflow transfer and describe internal fit consistency. It provided no evidence of superiority over native Osprey, improved clinical accuracy or a uniform reduction in scan time.
+
+## Reproducibility and release scope
+
+The source package contains the portable tests and the 40-record analytical smoke. Full historical reproduction needs local approved Siemens acquisitions and matched water, MATLAB R2025b, Osprey 2.9.6 development commit `f8ab1e33d9daca3043c66d243a6f670f2478dd9a`, the required FID-A routines, LCModel 6.3-1R and separately obtained basis and CONTROL files. Local runs retain hashes, indices, runtime, versions and failure states in isolated run directories. [Reproduction commands](REPRODUCIBILITY.md) · [Dependency and source notices](DEPENDENCIES.md)
 
 ## Further reading
 
@@ -61,5 +50,3 @@ Before publishing code, review paths, logs, dependencies, third-party licenses a
 - [Limitations of relative CRLB filtering](https://doi.org/10.1002/mrm.25568)
 - [Temporal subsampling (2025)](https://doi.org/10.1002/nbm.70097)
 - [Quality-aware transient weighting (2026)](https://doi.org/10.1002/mrm.70398)
-
-Existing work already studies temporal subsampling and quality weighting. The aim here is careful implementation, reproducibility and understanding when these methods help, not a claim of a novel or superior algorithm.
